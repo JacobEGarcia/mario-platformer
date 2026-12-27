@@ -10,7 +10,20 @@ h1 em{font-style:normal;font-weight:300;color:#e0885a}
 canvas{display:block;border-radius:4px}
 .keys{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9a9078;margin-top:12px}
 .keys b{color:#f0e8d6;font-weight:500}
-</style></head><body>
+</style><style id="hand">#pad,#how{display:none}
+@media(pointer:coarse){
+body{-webkit-user-select:none;user-select:none}
+#pad{display:flex;position:fixed;left:14px;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;z-index:9;pointer-events:none}
+body.busy #pad{visibility:hidden}
+#pad button{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;width:54px;height:54px;padding:0;border-radius:50%;border:1px solid #e0885a;background:#1d1a14e6;color:#f0e8d6;font:600 15px Fraunces,serif;letter-spacing:0;box-shadow:0 5px 0 #0008,0 10px 18px #0005}
+#pad button.on{transform:translateY(4px);box-shadow:0 1px 0 #0008;background:#e0885a;color:#1d1a14}
+.cross{display:grid;grid-template:". u ." 52px "l . r" 52px ". dn ." 52px/52px 52px 52px}.cross .u{grid-area:u}.cross .l{grid-area:l}.cross .r{grid-area:r}.cross .dn{grid-area:dn}
+.cross.lr{display:flex;gap:12px}.cross.lr button{width:68px!important;height:68px!important;font-size:20px!important}
+.acts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:flex-end;gap:10px;max-width:160px}#pad .acts .big{width:80px;height:80px;background:#e0885a;color:#1d1a14;font-size:17px}
+#how{display:block;position:fixed;left:14px;bottom:200px;z-index:31;font:13px Fraunces,serif;background:#1d1a14;color:#f0e8d6;border:1px solid #e0885a;border-radius:20px;padding:7px 14px}
+
+}@media(pointer:coarse){body{justify-content:flex-start;min-height:100dvh}#frame{padding:4px;margin:0 6px;border-radius:8px}canvas#c{width:calc(100vw - 22px)!important;height:auto!important}h1{margin-top:56px}.sub{text-align:center;padding:0 16px}.keys{display:none}}
+@media(pointer:coarse) and (orientation:landscape){h1,.sub{display:none}#frame{margin-top:6px}canvas#c{width:auto!important;height:calc(100dvh - 24px)!important}}</style></head><body>
 <h1>Foxtail <em>Ridge</em></h1><div class="sub">a small fox, a long ridge, two valleys of acorns</div>
 <div id="frame"><canvas id="c" width="960" height="540"></canvas></div>
 <div class="keys"><b>← →</b> run · <b>space / ↑</b> jump · <b>enter</b> start</div>
@@ -187,4 +200,19 @@ function loop(t){const dt=Math.min((t-last)/1000,.05)||0;last=t;step(dt);draw();
 load(0);requestAnimationFrame(loop);
 if(location.search.includes('qa=1')){state='play';px=T*19;py=T*10;vx=60;frame=40;anim=2;
  enemies.forEach(e=>e.t=1.2);coins.forEach((c,i)=>{if(i<2)c.taken=true;});got=2;camX=T*19-W*.42;}
-</script></body></html>
+</script><div id="pad"><div class="cross lr"><button class="l" data-key="ArrowLeft" data-code="ArrowLeft">◀</button><button class="r" data-key="ArrowRight" data-code="ArrowRight">▶</button></div><div class="acts"><button class="" data-key="Enter" data-code="Enter">start</button><button class="big" data-key=" " data-code="Space">jump</button></div></div><script>(()=>{const P=document.getElementById('pad');
+for(const b of P.querySelectorAll('button')){const k=b.dataset.key,c=b.dataset.code;
+const f=d=>{if(k==='mouse'){dispatchEvent(new MouseEvent(d?'mousedown':'mouseup',{clientX:innerWidth/2,clientY:innerHeight/2}))}else dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{key:k,code:c,bubbles:true}))};
+b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);b.classList.add('on');f(1)});
+for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>{if(b.classList.contains('on')){b.classList.remove('on');f(0)}});
+for(const t of['mousedown','mouseup','click','contextmenu'])b.addEventListener(t,e=>{e.preventDefault();e.stopPropagation()})}
+const shown=el=>{const s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>.5&&!el.classList.contains('hidden')&&el.offsetHeight>0};
+const how=document.getElementById('how');if(how)how.onclick=()=>{how.textContent=document.body.classList.toggle('help')?'close':'how to play'};
+setInterval(()=>{const busy=['t','title','dead','over','clear','end','win'].some(i=>{const el=document.getElementById(i);return el&&shown(el)});document.body.classList.toggle('busy',busy)},200);
+const cv=document.querySelector('canvas');
+if(cv&&false){let x=null,y=0;cv.style.touchAction='none';const m=(t,cx,cy,dx)=>cv.dispatchEvent(new MouseEvent(t,{bubbles:true,clientX:cx,clientY:cy,movementX:dx}));
+cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];x=t.clientX;y=t.clientY;m('mousedown',x,y,0)},{passive:true});
+cv.addEventListener('touchmove',e=>{const t=e.changedTouches[0];m('mousemove',t.clientX,t.clientY,t.clientX-x);x=t.clientX},{passive:true});
+for(const n of['touchend','touchcancel'])cv.addEventListener(n,()=>m('mouseup',x,y,0))}
+const c=typeof camera!=='undefined'?camera:typeof cam!=='undefined'&&cam&&cam.isCamera?cam:null;
+if(c&&c.isPerspectiveCamera){const base=c.fov;const fit=()=>{const a=innerWidth/innerHeight;c.fov=a<1?Math.min(88,2*Math.atan(Math.tan(base*Math.PI/360)*Math.max(1,1.0/a))*180/Math.PI):base;c.aspect=a;c.updateProjectionMatrix()};addEventListener('resize',fit);fit()}})();</script></body></html>
